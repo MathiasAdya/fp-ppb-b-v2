@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Membangun Aplikasi Gym Tracker Android dengan Kotlin, Jetpack Compose, dan Room Database</title>
+<style>
+  /* ── Reset & Base ───────────────────────────────── */
+  .gym-article * { box-sizing: border-box; margin: 0; padding: 0; }
+  .gym-article {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    color: #1a1a1a;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* ── Hero Banner ────────────────────────────────── */
+  .gym-hero {
+    background: #1c1c1c;
+    border-radius: 16px;
+    padding: 48px 40px;
+    margin-bottom: 48px;
+    margin-top: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .gym-hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: #bef264;
+    border-radius: 50%;
+    opacity: 0.08;
+  }
+  .gym-hero-label {
+    display: inline-block;
+    background: #bef264;
+    color: #1c1c1c;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .gym-hero h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.3;
+    margin-bottom: 16px;
+  }
+  .gym-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .gym-tag {
+    display: inline-block;
+    background: rgba(190,242,100,0.15);
+    color: #bef264;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(190,242,100,0.3);
+  }
+
+  /* ── Section Headings ───────────────────────────── */
+  .gym-article h2 {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1c1c1c;
+    margin-top: 52px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid #bef264;
+    display: inline-block;
+  }
+  .gym-article h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1c1c1c;
+    margin-top: 32px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gym-article h3::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 18px;
+    background: #bef264;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Paragraphs ─────────────────────────────────── */
+  .gym-article p {
+    margin-bottom: 18px;
+    color: #2d2d2d;
+  }
+
+  /* ── Lists ──────────────────────────────────────── */
+  .gym-article ul {
+    margin: 12px 0 20px 0;
+    padding-left: 0;
+    list-style: none;
+  }
+  .gym-article ul li {
+    padding: 6px 0 6px 22px;
+    position: relative;
+    color: #2d2d2d;
+  }
+  .gym-article ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: #bef264;
+    font-size: 13px;
+    top: 7px;
+  }
+  .gym-article ul li strong {
+    color: #1c1c1c;
+  }
+
+  /* ── Inline Code ────────────────────────────────── */
+  .gym-article p code,
+  .gym-article li code,
+  .gym-article h3 code {
+    background: #f0fdf0;
+    color: #166534;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace;
+    font-size: 13.5px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid #dcfce7;
+    font-weight: 500;
+  }
+
+  /* ── Code Blocks ────────────────────────────────── */
+  .gym-code-wrap {
+    margin: 24px 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .gym-code-header {
+    background: #161b22;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #30363d;
+  }
+  .gym-code-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .gym-code-dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .gym-code-dots span:nth-child(1) { background: #ff5f57; }
+  .gym-code-dots span:nth-child(2) { background: #febc2e; }
+  .gym-code-dots span:nth-child(3) { background: #28c840; }
+  .gym-code-lang {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 11px;
+    color: #8b949e;
+    margin-left: auto;
+    letter-spacing: 0.5px;
+  }
+  .gym-article pre {
+    background: #0d1117;
+    margin: 0;
+    padding: 22px 24px;
+    overflow-x: auto;
+    border-left: 3px solid #bef264;
+  }
+  .gym-article pre code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #e6edf3;
+    background: none;
+    border: none;
+    padding: 0;
+    border-radius: 0;
+    font-weight: 400;
+    white-space: pre;
+  }
+
+  /* ── Callout / Tip Box ──────────────────────────── */
+  .gym-callout {
+    background: #f0fdf4;
+    border-left: 4px solid #bef264;
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    margin: 24px 0;
+    color: #14532d;
+  }
+  .gym-callout strong {
+    display: block;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #16a34a;
+    margin-bottom: 4px;
+  }
+
+  /* ── Warning Box ────────────────────────────────── */
+  .gym-warning {
+    background: #fff7ed;
+    border-left: 4px solid #f97316;
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    margin: 24px 0;
+    color: #7c2d12;
+  }
+  .gym-warning strong {
+    display: block;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #ea580c;
+    margin-bottom: 4px;
+  }
+
+  /* ── Tech Badge Grid ────────────────────────────── */
+  .gym-tech-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .gym-tech-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1c1c1c;
+    color: #bef264;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #333;
+  }
+  .gym-tech-badge span {
+    color: #666;
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  /* ── Layer Diagram ──────────────────────────────── */
+  .gym-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 20px 0;
+  }
+  .gym-layer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 8px;
+  }
+  .gym-layer-ui   { background: #f0fdf0; border: 1px solid #bbf7d0; }
+  .gym-layer-vm   { background: #fefce8; border: 1px solid #fde68a; }
+  .gym-layer-data { background: #f0f9ff; border: 1px solid #bae6fd; }
+  .gym-layer-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .gym-layer-ui   .gym-layer-icon { background: #dcfce7; }
+  .gym-layer-vm   .gym-layer-icon { background: #fef9c3; }
+  .gym-layer-data .gym-layer-icon { background: #dbeafe; }
+  .gym-layer-content strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .gym-layer-content span {
+    font-size: 12px;
+    color: #666;
+  }
+
+  /* ── DB Schema Table ────────────────────────────── */
+  .gym-table-wrap {
+    margin: 20px 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+  }
+  .gym-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .gym-table thead { background: #1c1c1c; color: #bef264; }
+  .gym-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .gym-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: top;
+  }
+  .gym-table tbody tr:last-child td { border-bottom: none; }
+  .gym-table tbody tr:hover { background: #fafafa; }
+  .gym-table .pill {
+    display: inline-block;
+    background: #f0fdf0;
+    color: #166534;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid #dcfce7;
+    white-space: nowrap;
+  }
+  .gym-table .pill-gray {
+    background: #f9fafb;
+    color: #6b7280;
+    border-color: #e5e7eb;
+  }
+
+  /* ── Lessons List ───────────────────────────────── */
+  .gym-lessons {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0;
+  }
+  .gym-lessons li {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+    background: #f9fafb;
+    border-radius: 10px;
+    border: 1px solid #f3f4f6;
+    align-items: flex-start;
+  }
+  .gym-lessons li::before { display: none; }
+  .gym-lessons-num {
+    width: 28px;
+    height: 28px;
+    background: #bef264;
+    color: #1c1c1c;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .gym-lessons li strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 2px;
+    color: #1c1c1c;
+  }
+  .gym-lessons li span {
+    font-size: 13.5px;
+    color: #4b5563;
+  }
+
+  /* ── Divider ────────────────────────────────────── */
+  .gym-divider {
+    border: none;
+    border-top: 1px solid #f3f4f6;
+    margin: 40px 0;
+  }
+
+  /* ── Closing CTA ────────────────────────────────── */
+  .gym-cta {
+    background: #1c1c1c;
+    border-radius: 16px;
+    padding: 36px 32px;
+    text-align: center;
+    margin-top: 48px;
+  }
+  .gym-cta p {
+    color: #a3a3a3;
+    margin-bottom: 0;
+  }
+  .gym-cta strong { color: #bef264; }
+</style>
+
+<div class="gym-article">
+
+  <!-- ══ HERO ══════════════════════════════════════════════════════════ -->
+  <div class="gym-hero">
+    <div class="gym-hero-label">Android Development · Final Project</div>
+    <h1>Membangun Gym Tracker Android dengan Kotlin, Jetpack Compose &amp; Room</h1>
+    <p style="color:#a3a3a3;font-size:15px;margin-bottom:0;">Dokumentasi teknis lengkap — arsitektur, database, navigasi, dan pola UI yang dipakai dalam proyek nyata.</p>
+    <div class="gym-hero-meta">
+      <span class="gym-tag">Kotlin</span>
+      <span class="gym-tag">Jetpack Compose</span>
+      <span class="gym-tag">Room Database</span>
+      <span class="gym-tag">MVVM</span>
+      <span class="gym-tag">Navigation Compose</span>
+      <span class="gym-tag">StateFlow</span>
+      <span class="gym-tag">Material 3</span>
+    </div>
+  </div>
+
+  <!-- ══ INTRO ══════════════════════════════════════════════════════════ -->
+  <p>
+    Salah satu proyek akhir yang paling saya nikmati selama kuliah adalah membangun aplikasi pencatat latihan gym dari nol menggunakan Android native. Bukan sekadar CRUD biasa — aplikasi ini punya alur kerja yang cukup realistis: mulai dari registrasi akun, membuat template latihan, menjalankan sesi workout secara langsung sambil mencatat set per set, sampai melihat riwayat dan statistik volume latihan mingguan. Artikel ini saya tulis untuk mendokumentasikan keputusan teknis di balik proyek tersebut, sekaligus menjadi referensi bagi siapa pun yang ingin belajar membangun aplikasi Android modern dengan stack yang sama.
+  </p>
+
+  <!-- ══ GAMBARAN UMUM ════════════════════════════════════════════════ -->
+  <h2>Gambaran Umum Aplikasi</h2>
+
+  <p>
+    Aplikasi ini saya beri nama internal <strong>GymApp</strong>. Secara fungsi, ada tiga kelompok besar fitur yang tersedia:
+  </p>
+
+  <ul>
+    <li><strong>Autentikasi</strong> — Register dan login dengan password yang di-hash menggunakan SHA-256. Sesi login disimpan secara persisten menggunakan SharedPreferences, sehingga pengguna tidak perlu login ulang setiap kali membuka aplikasi.</li>
+    <li><strong>Manajemen Workout Plan</strong> — Pengguna dapat membuat beberapa template latihan, masing-masing berisi daftar exercise dengan konfigurasi sets, reps, dan berat. Setiap exercise dilengkapi gambar ilustrasi.</li>
+    <li><strong>Sesi Workout dan Riwayat</strong> — Pengguna menjalankan plan, mencatat set yang berhasil diselesaikan secara real-time, lalu mengakhiri sesi. Hasil sesi disimpan sebagai log dan dapat dilihat kembali di tab History beserta statistik volume per minggu.</li>
+  </ul>
+
+  <p>
+    Semua data disimpan lokal di perangkat menggunakan Room Database — tidak ada koneksi server atau backend eksternal sama sekali.
+  </p>
+
+  <!-- ══ TEKNOLOGI ═══════════════════════════════════════════════════ -->
+  <h2>Teknologi yang Digunakan</h2>
+
+  <div class="gym-tech-grid">
+    <div class="gym-tech-badge">Kotlin <span>bahasa utama</span></div>
+    <div class="gym-tech-badge">Jetpack Compose <span>UI deklaratif</span></div>
+    <div class="gym-tech-badge">Material 3 <span>design system</span></div>
+    <div class="gym-tech-badge">Room <span>SQLite ORM</span></div>
+    <div class="gym-tech-badge">Navigation Compose <span>routing</span></div>
+    <div class="gym-tech-badge">ViewModel + StateFlow <span>state mgmt</span></div>
+    <div class="gym-tech-badge">KSP <span>annotation processor</span></div>
+    <div class="gym-tech-badge">Coroutines <span>async</span></div>
+  </div>
+
+  <p>
+    Satu keputusan yang sengaja diambil dari awal: <strong>tidak menggunakan library pihak ketiga</strong> selain yang sudah ada dalam ekosistem Jetpack resmi Google. Semua navigasi, state management, dan persistensi data dikerjakan dengan library standar Android. Ini membuat proyek tetap ringan dan mudah dipahami tanpa harus belajar abstraksi tambahan.
+  </p>
+
+  <!-- ══ ARSITEKTUR ══════════════════════════════════════════════════ -->
+  <h2>Arsitektur: MVVM yang Bersih dan Konsisten</h2>
+
+  <p>
+    Proyek ini mengikuti arsitektur MVVM (Model-View-ViewModel) dengan pemisahan lapisan yang jelas:
+  </p>
+
+  <div class="gym-layers">
+    <div class="gym-layer gym-layer-ui">
+      <div class="gym-layer-icon">🖼️</div>
+      <div class="gym-layer-content">
+        <strong>UI Layer</strong>
+        <span>Screens.kt — semua composable, AppNavigation.kt — routing</span>
+      </div>
+    </div>
+    <div class="gym-layer gym-layer-vm">
+      <div class="gym-layer-icon">⚙️</div>
+      <div class="gym-layer-content">
+        <strong>ViewModel Layer</strong>
+        <span>GymViewModel.kt — state management, business logic trigger</span>
+      </div>
+    </div>
+    <div class="gym-layer gym-layer-data">
+      <div class="gym-layer-icon">🗄️</div>
+      <div class="gym-layer-content">
+        <strong>Data Layer</strong>
+        <span>GymRepository.kt, GymDao.kt, Entities, GymDatabase.kt, ExerciseCatalog.kt</span>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    Satu hal yang saya putuskan sejak awal adalah menggunakan <strong>satu ViewModel tunggal</strong> untuk seluruh aplikasi, bukan per-screen ViewModel. Keputusan ini memudahkan berbagi state antar layar — misalnya data sesi workout tetap hidup selama navigasi berlangsung tanpa perlu melewatkan data lewat argumen navigasi yang rumit.
+  </p>
+
+  <!-- ══ DATABASE ════════════════════════════════════════════════════ -->
+  <h2>Skema Database: 6 Tabel dengan Relasi yang Ketat</h2>
+
+  <p>
+    Database bernama <code>gym_app.db</code> dibangun dengan Room dan terdiri dari enam tabel. Semua tabel dideklarasikan menggunakan anotasi Kotlin yang divalidasi saat compile time — kesalahan nama kolom atau tipe data akan langsung terdeteksi sebelum kode dijalankan.
+  </p>
+
+  <div class="gym-table-wrap">
+    <table class="gym-table">
+      <thead>
+        <tr>
+          <th>Tabel</th>
+          <th>Fungsi</th>
+          <th>Primary Key</th>
+          <th>Relasi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>users</strong></td>
+          <td>Data akun pengguna</td>
+          <td><span class="pill">UUID String</span></td>
+          <td><span class="pill-gray pill">–</span></td>
+        </tr>
+        <tr>
+          <td><strong>exercises</strong></td>
+          <td>Katalog exercise global</td>
+          <td><span class="pill">String ID</span></td>
+          <td><span class="pill-gray pill">–</span></td>
+        </tr>
+        <tr>
+          <td><strong>workout_plans</strong></td>
+          <td>Template latihan per user</td>
+          <td><span class="pill">UUID String</span></td>
+          <td><span class="pill">FK → users</span></td>
+        </tr>
+        <tr>
+          <td><strong>workout_plans_exercises</strong></td>
+          <td>Junction: plan ↔ exercise</td>
+          <td><span class="pill">Composite (plan_id, ex_id)</span></td>
+          <td><span class="pill">FK → plans, exercises</span></td>
+        </tr>
+        <tr>
+          <td><strong>workout_logs</strong></td>
+          <td>Log sesi yang selesai</td>
+          <td><span class="pill">UUID String</span></td>
+          <td><span class="pill">FK → users</span></td>
+        </tr>
+        <tr>
+          <td><strong>workout_logs_exercises</strong></td>
+          <td>Detail set per exercise dalam log</td>
+          <td><span class="pill">Composite (log_id, ex_id)</span></td>
+          <td><span class="pill">FK → logs, exercises</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Tabel users</h3>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · UserEntity.kt</span>
+    </div>
+    <pre><code>@Entity(
+    tableName = "users",
+    indices = [
+        Index(value = ["email"],    unique = true),
+        Index(value = ["username"], unique = true)
+    ]
+)
+data class UserEntity(
+    @PrimaryKey val id: String,
+    val email: String,
+    val username: String,
+    @ColumnInfo(name = "date_of_birth") val dateOfBirth: String? = null,
+    val passwordHash: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)</code></pre>
+  </div>
+
+  <p>
+    ID pengguna menggunakan UUID string, bukan auto-increment integer. UUID tidak bocorkan jumlah data di sistem dan aman digunakan sebagai identifier eksternal. Password tidak pernah disimpan dalam bentuk plaintext; yang disimpan adalah hasil hash SHA-256-nya. Unique index pada <code>email</code> dan <code>username</code> dijaga di level database — Room akan melempar exception jika ada duplikat sebelum data sempat masuk.
+  </p>
+
+  <h3>Tabel workout_plans_exercises (Junction Table)</h3>
+
+  <p>
+    Relasi many-to-many antara plan dan exercise ditangani lewat tabel junction. Tabel ini menggunakan composite primary key sehingga satu exercise hanya bisa muncul sekali dalam satu plan. Constraint ini juga dijaga di level repository sebagai lapisan validasi tambahan:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymRepository.kt</span>
+    </div>
+    <pre><code>require(exercises.distinctBy { it.exercisesId }.size == exercises.size) {
+    "Each exercise can only appear once per plan."
+}</code></pre>
+  </div>
+
+  <h3>Tabel workout_logs_exercises</h3>
+
+  <p>
+    Exercise yang tidak diselesaikan sama sekali (sets_completed = 0) tidak disimpan ke log — ini keputusan sadar agar riwayat hanya berisi data yang benar-benar bermakna:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymRepository.kt</span>
+    </div>
+    <pre><code>val rows = plan.exercises.mapNotNull { exercise ->
+    val sets = (completedSets[exercise.exerciseId] ?: 0).coerceIn(0, exercise.sets)
+    if (sets == 0) return@mapNotNull null  // lewati jika tidak ada set selesai
+    WorkoutLogExerciseEntity(
+        workoutLogsId = logId,
+        exercisesId   = exercise.exerciseId,
+        type          = exercise.type,
+        setsCompleted = sets,
+        reps          = exercise.reps,
+        weights       = exercise.weights
+    )
+}</code></pre>
+  </div>
+
+  <!-- ══ DAO ═════════════════════════════════════════════════════════ -->
+  <h2>DAO: Kekuatan SQL di Tangan Room</h2>
+
+  <p>
+    Semua interaksi dengan database dilakukan lewat <code>GymDao</code> — interface yang diimplementasikan otomatis oleh Room saat compile time. Query SQL ditulis langsung dalam anotasi <code>@Query</code> dan divalidasi saat build, bukan saat runtime.
+  </p>
+
+  <p>
+    Query paling menarik adalah perhitungan statistik volume latihan mingguan. Volume dihitung dengan rumus klasik <strong>sets × reps × berat</strong>, dikelompokkan per minggu menggunakan fungsi waktu SQLite:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymDao.kt</span>
+    </div>
+    <pre><code>@Query("""
+    SELECT strftime('%Y-W%W', datetime(wl.complete_at / 1000, 'unixepoch')) AS week,
+           wl.name     AS workout,
+           e.name      AS exercise,
+           SUM(wle.sets_completed * wle.reps * wle.weights) AS volume
+    FROM workout_logs wl
+    INNER JOIN workout_logs_exercises wle ON wle.workout_logs_id = wl.id
+    INNER JOIN exercises e               ON e.id = wle.exercises_id
+    WHERE wl.users_id = :userId
+    GROUP BY week, workout, exercise
+    ORDER BY week DESC, workout, exercise
+""")
+fun observeVolumeStats(userId: String): Flow&lt;List&lt;VolumeStat&gt;&gt;</code></pre>
+  </div>
+
+  <p>
+    Perhatikan return type-nya: <code>Flow&lt;List&lt;VolumeStat&gt;&gt;</code>. Ini berarti UI akan <em>otomatis diperbarui</em> setiap kali ada baris baru masuk ke tabel <code>workout_logs</code>, tanpa perlu polling manual sama sekali.
+  </p>
+
+  <p>
+    Ada juga satu metode <code>@Transaction</code> yang rapi untuk mengganti semua exercise dalam sebuah plan sekaligus secara atomik:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymDao.kt</span>
+    </div>
+    <pre><code>@Transaction
+suspend fun replacePlanExercises(
+    planId: String,
+    exercises: List&lt;WorkoutPlanExerciseEntity&gt;
+) {
+    deletePlanExercises(planId)   // hapus semua exercise lama
+    insertPlanExercises(exercises) // sisipkan yang baru
+    // jika salah satu gagal, keduanya di-rollback otomatis
+}</code></pre>
+  </div>
+
+  <!-- ══ REPOSITORY ═════════════════════════════════════════════════ -->
+  <h2>Repository: Satu Pintu untuk Semua Logika Bisnis</h2>
+
+  <p>
+    <code>GymRepository</code> berfungsi sebagai lapisan tengah — di sinilah validasi, transformasi data, dan logika bisnis dikerjakan sebelum menyentuh DAO. Pola <code>Result&lt;T&gt;</code> Kotlin digunakan secara konsisten untuk mewakili keberhasilan atau kegagalan operasi tanpa melempar exception langsung ke UI:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymRepository.kt</span>
+    </div>
+    <pre><code>suspend fun register(
+    email: String, username: String,
+    password: String, dateOfBirth: String?
+): Result&lt;UserEntity&gt; {
+
+    val cleanEmail    = email.trim()
+    val cleanUsername = username.trim()
+
+    if (cleanEmail.isBlank() || cleanUsername.isBlank() || password.isBlank())
+        return Result.failure(IllegalArgumentException("Email, username, and password are required."))
+
+    if (dao.findDuplicateUser(cleanEmail, cleanUsername) != null)
+        return Result.failure(IllegalArgumentException("Email or username already exists."))
+
+    val now  = System.currentTimeMillis()
+    val user = UserEntity(
+        id           = UUID.randomUUID().toString(),
+        email        = cleanEmail,
+        username     = cleanUsername,
+        passwordHash = password.sha256(),   // tidak pernah simpan plaintext
+        createdAt    = now,
+        updatedAt    = now
+    )
+    dao.insertUser(user)
+    setActiveUser(user.id)
+    return Result.success(user)
+}</code></pre>
+  </div>
+
+  <div class="gym-callout">
+    <strong>Catatan Keamanan</strong>
+    Password di-hash dengan SHA-256 menggunakan <code>java.security.MessageDigest</code> sebelum disimpan. Untuk skala produksi, idealnya ditambahkan <em>salt</em> unik per pengguna. Namun untuk aplikasi lokal tanpa backend, SHA-256 sudah jauh lebih baik dari menyimpan plaintext.
+  </div>
+
+  <p>
+    Session login disimpan di SharedPreferences dengan key <code>active_user_id</code>. Saat aplikasi dibuka ulang, ViewModel tinggal membaca nilai tersebut untuk menentukan start destination navigasi — tanpa query database tambahan di awal.
+  </p>
+
+  <!-- ══ VIEWMODEL ══════════════════════════════════════════════════ -->
+  <h2>ViewModel: State yang Reaktif dengan StateFlow</h2>
+
+  <p>
+    <code>GymViewModel</code> mengekspos semua state UI lewat <code>StateFlow</code>. Kombinasi <code>flatMapLatest</code> dan <code>reloadKey</code> digunakan sebagai mekanisme "paksa reload" setelah operasi write berhasil:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymViewModel.kt</span>
+    </div>
+    <pre><code>private val reloadKey = MutableStateFlow(0)
+
+val plans: StateFlow&lt;List&lt;WorkoutPlanEntity&gt;&gt; = reloadKey.flatMapLatest {
+    repository.observePlans()   // subscribe ulang setiap reloadKey berubah
+}.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+// Setelah save atau delete berhasil:
+fun savePlan(onSuccess: () -> Unit) {
+    viewModelScope.launch {
+        repository.savePlan(...)
+            .onSuccess {
+                reloadKey.value += 1  // ← ini yang trigger refresh otomatis
+                onSuccess()
+            }
+    }
+}</code></pre>
+  </div>
+
+  <p>
+    State sesi workout disimpan dalam data class <code>WorkoutSessionState</code> yang berisi plan aktif dan map <code>completedSets</code>. Property <code>allComplete</code> dihitung secara lazy tanpa menyimpan nilai terpisah:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · GymViewModel.kt</span>
+    </div>
+    <pre><code>data class WorkoutSessionState(
+    val plan          : WorkoutPlanWithExercises? = null,
+    val startedAt     : Long                      = 0L,
+    val completedSets : Map&lt;String, Int&gt;          = emptyMap(),
+    val message       : String?                   = null
+) {
+    val allComplete: Boolean
+        get() = plan?.exercises?.all {
+            (completedSets[it.exerciseId] ?: 0) >= it.sets
+        } == true
+}</code></pre>
+  </div>
+
+  <!-- ══ NAVIGASI ════════════════════════════════════════════════════ -->
+  <h2>Navigasi: NavHost dengan Route Berbasis String</h2>
+
+  <p>Seluruh navigasi dikelola di <code>AppNavigation.kt</code>. Ada lima route utama:</p>
+
+  <ul>
+    <li><code>login</code> dan <code>register</code> — Layar autentikasi</li>
+    <li><code>main</code> — Scaffold utama yang menampung tiga tab (Home, History, Profile) secara internal</li>
+    <li><code>plan/new</code> dan <code>plan/{planId}</code> — Editor workout plan</li>
+    <li><code>workout/{planId}</code> — Layar sesi workout aktif</li>
+  </ul>
+
+  <div class="gym-warning">
+    <strong>Jebakan yang Saya Hadapi</strong>
+    Awalnya saya mencoba membuat dua route berbeda untuk dua "halaman" dalam layar workout. Setiap kali berpindah route, Navigation Compose membuang composable lama dan membuat yang baru — sehingga seluruh state sesi workout hilang. Solusinya: gunakan satu route dan kendalikan pergantian tampilan lewat state internal composable.
+  </div>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · AppNavigation.kt</span>
+    </div>
+    <pre><code>composable(
+    route     = "workout/{planId}",
+    arguments = listOf(navArgument("planId") { type = NavType.StringType })
+) { entry ->
+    val planId = entry.arguments?.getString("planId").orEmpty()
+
+    // startWorkout hanya dipanggil sekali saat planId berubah
+    LaunchedEffect(planId) { viewModel.startWorkout(planId) }
+
+    WorkoutScreen(
+        viewModel  = viewModel,
+        onFinished = {
+            navController.navigate("main") {
+                popUpTo("main") { inclusive = true }
+            }
+        }
+    )
+}</code></pre>
+  </div>
+
+  <!-- ══ KATALOG ════════════════════════════════════════════════════ -->
+  <h2>Katalog Exercise: Data Statis yang Cerdas</h2>
+
+  <p>
+    Dua puluh delapan exercise dikategorikan dalam enam tipe gerakan: Squat, Hinge, Lunge, Push, Pull, dan Rotation. Semua data dikompilasi dalam objek singleton <code>ExerciseCatalog</code> yang juga memetakan nama exercise ke drawable resource gambar ilustrasinya:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · ExerciseCatalog.kt</span>
+    </div>
+    <pre><code>object ExerciseCatalog {
+    val byType: Map&lt;String, List&lt;String&gt;&gt; = mapOf(
+        "Squat"    to listOf("Bodyweight Squat", "Goblet Squat", "Back Squat", "Front Squat", "Box Squat"),
+        "Hinge"    to listOf("Deadlift", "Romanian Deadlift", "Kettlebell Swing", "Good Morning", "Hip Thrust"),
+        "Lunge"    to listOf("Walking Lunge", "Reverse Lunge", "Bulgarian Split Squat", "Lateral Lunge"),
+        "Push"     to listOf("Push-Up", "Bench Press", "Overhead Press", "Dumbbell Shoulder Press", "Incline Bench Press"),
+        "Pull"     to listOf("Pull-Up", "Bent-Over Dumbbell Row", "Lat Pulldown", "Inverted Row"),
+        "Rotation" to listOf("Russian Twist", "Cable Woodchopper", "Medicine Ball Rotational Throw",
+                             "Bicycle Crunch", "Landmine Twist")
+    )
+}</code></pre>
+  </div>
+
+  <p>
+    Saat aplikasi pertama kali dijalankan, <code>seedCatalog()</code> dipanggil dari blok <code>init</code> ViewModel untuk menyisipkan semua exercise ke tabel <code>exercises</code>. Insert menggunakan <code>OnConflictStrategy.IGNORE</code>, sehingga aman dipanggil berulang kali tanpa memunculkan duplikat.
+  </p>
+
+  <!-- ══ UI ══════════════════════════════════════════════════════════ -->
+  <h2>UI: Seluruhnya Deklaratif dengan Jetpack Compose</h2>
+
+  <p>
+    Tidak ada satu baris XML pun di proyek ini. Semua layar dibangun dari composable function di <code>Screens.kt</code>. Ada beberapa pola UI yang menarik untuk disoroti:
+  </p>
+
+  <h3>Tab Switching Tanpa Route Tambahan</h3>
+
+  <p>
+    Tab Home, History, dan Profile diimplementasikan menggunakan <code>enum class MainTab</code> dan <code>remember { mutableStateOf() }</code> di dalam <code>MainScaffold</code>, bukan sebagai route terpisah. Ini menghindari kompleksitas nested NavHost:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · Screens.kt</span>
+    </div>
+    <pre><code>private enum class MainTab { HOME, HISTORY, PROFILE }
+
+@Composable
+fun MainScaffold(...) {
+    var tab by remember { mutableStateOf(MainTab.HOME) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = tab == MainTab.HOME,
+                    onClick  = { tab = MainTab.HOME },
+                    icon     = { Icon(Icons.Default.Home, "Home") },
+                    label    = { Text("Home") }
+                )
+                // ... HISTORY, PROFILE sama
+            }
+        }
+    ) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            when (tab) {
+                MainTab.HOME    -> HomeTabContent(...)
+                MainTab.HISTORY -> HistoryTabContent(...)
+                MainTab.PROFILE -> ProfileTabContent(...)
+            }
+        }
+    }
+}</code></pre>
+  </div>
+
+  <h3>Dialog dengan Local Draft State</h3>
+
+  <p>
+    Saat mengedit exercise dalam sebuah plan, gambar preview di dalam dialog berubah secara real-time saat pengguna mengganti pilihan. Trik kuncinya: gunakan state lokal di dalam dialog, bukan langsung memodifikasi state ViewModel:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · Screens.kt</span>
+    </div>
+    <pre><code>@Composable
+fun ExerciseEditorDialog(
+    row      : EditableExercise,
+    onChange : (EditableExercise) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // State lokal — perubahan belum dikirim ke ViewModel
+    var current by remember { mutableStateOf(row) }
+
+    AlertDialog(
+        text = {
+            Column {
+                // Preview gambar mengikuti 'current', bukan 'row'
+                val preview = ExerciseCatalog.option(current.type, current.exerciseName)
+                Image(painter = painterResource(preview.imageRes), modifier = Modifier.height(140.dp))
+
+                OptionMenu("Type", current.type, ExerciseCatalog.byType.keys.toList()) { newType ->
+                    current = current.copy(
+                        type         = newType,
+                        exerciseName = ExerciseCatalog.exercisesFor(newType).first().name
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            // Baru commit ke ViewModel saat "Done" ditekan
+            TextButton(onClick = { onChange(current) }) { Text("Done") }
+        },
+        onDismissRequest = onDismiss
+    )
+}</code></pre>
+  </div>
+
+  <div class="gym-callout">
+    <strong>Kenapa Perlu Local State?</strong>
+    <code>AlertDialog</code> di Compose tidak selalu merekomposisi ulang kontennya saat state <em>eksternal</em> berubah. Dengan membuat <code>current</code> sebagai state lokal, setiap perubahan pilihan exercise langsung memperbarui preview gambar — tanpa mengandalkan rekomposisi dari luar dialog.
+  </div>
+
+  <h3>Layar Workout yang Interaktif</h3>
+
+  <p>
+    Di layar sesi workout, setiap item exercise memiliki tiga kondisi visual: putih (default), abu-abu (aktif dipilih), dan hijau (semua set selesai). Saat sebuah item diklik, gambar hero di bagian atas layar berubah ke ilustrasi exercise yang bersangkutan:
+  </p>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Kotlin · Screens.kt · WorkoutScreen</span>
+    </div>
+    <pre><code>// Default ke exercise pertama agar hero image tidak kosong
+var activeId by remember(exercises) {
+    mutableStateOf(exercises.firstOrNull()?.exerciseId)
+}
+
+// Gambar hero mengikuti exercise yang aktif
+val heroImage = exercises.firstOrNull { it.exerciseId == activeId }?.imageRes
+    ?: exercises.firstOrNull()?.imageRes
+
+// Di dalam setiap item:
+val isActive   = ex.exerciseId == activeId
+val isComplete = (state.completedSets[ex.exerciseId] ?: 0) >= ex.sets
+
+val bg = when {
+    isComplete -> GymGreen           // #BEF264 — hijau lime
+    isActive   -> Color(0xFFE0E0E0) // abu-abu terang
+    else       -> Color.White        // putih murni
+}
+
+Card(
+    modifier = Modifier.clickable { activeId = ex.exerciseId },
+    colors   = CardDefaults.cardColors(containerColor = bg)
+) { ... }</code></pre>
+  </div>
+
+  <!-- ══ STRUKTUR ════════════════════════════════════════════════════ -->
+  <h2>Struktur Proyek Secara Keseluruhan</h2>
+
+  <div class="gym-code-wrap">
+    <div class="gym-code-header">
+      <div class="gym-code-dots"><span></span><span></span><span></span></div>
+      <span class="gym-code-lang">Project Structure</span>
+    </div>
+    <pre><code>app/src/main/java/com/example/gymapp/
+├── MainActivity.kt
+├── data/
+│   ├── ExerciseCatalog.kt          ← 28 exercise, 6 kategori
+│   ├── dao/
+│   │   └── GymDao.kt               ← semua query SQL
+│   ├── database/
+│   │   └── GymDatabase.kt          ← singleton Room DB
+│   ├── entity/
+│   │   ├── UserEntity.kt
+│   │   ├── ExerciseEntity.kt
+│   │   ├── WorkoutPlanEntity.kt
+│   │   ├── WorkoutPlanExerciseEntity.kt
+│   │   ├── WorkoutLogEntity.kt
+│   │   └── WorkoutLogExerciseEntity.kt
+│   ├── model/
+│   │   └── Models.kt               ← data class UI (non-entity)
+│   └── repository/
+│       └── GymRepository.kt        ← logika bisnis + session
+├── navigation/
+│   └── AppNavigation.kt            ← NavHost + semua route
+└── ui/
+    ├── screen/
+    │   └── Screens.kt              ← seluruh composable UI
+    ├── theme/
+    │   ├── Color.kt
+    │   ├── Theme.kt
+    │   └── Type.kt
+    └── viewmodel/
+        └── GymViewModel.kt         ← satu ViewModel, semua state</code></pre>
+  </div>
+
+  <p>
+    Totalnya 20 file Kotlin. Setiap file punya tanggung jawab yang jelas dan tidak saling mencampur concern. Codebase ini bisa dibaca dari ujung ke ujung dalam satu sesi tanpa perlu lompat-lompat ke banyak file.
+  </p>
+
+  <hr class="gym-divider">
+
+  <!-- ══ PELAJARAN ══════════════════════════════════════════════════ -->
+  <h2>Pelajaran yang Bisa Diambil</h2>
+
+  <ul class="gym-lessons">
+    <li>
+      <div class="gym-lessons-num">1</div>
+      <div>
+        <strong>Jetpack Compose sangat cocok untuk state yang kompleks</strong>
+        <span>Ketika state berubah, hanya composable yang membacanya yang rekomposisi. Tidak perlu <code>notifyDataSetChanged()</code> atau manual update view seperti di View System lama.</span>
+      </div>
+    </li>
+    <li>
+      <div class="gym-lessons-num">2</div>
+      <div>
+        <strong>Satu ViewModel tidak selalu salah</strong>
+        <span>Untuk aplikasi single-user dengan alur yang linear, satu ViewModel yang merangkum semua state lebih mudah dikelola daripada banyak ViewModel kecil yang harus saling berkomunikasi.</span>
+      </div>
+    </li>
+    <li>
+      <div class="gym-lessons-num">3</div>
+      <div>
+        <strong>Navigation Compose punya lifecycle tersendiri</strong>
+        <span>Jangan naively memakai dua route untuk dua "kondisi" dalam satu layar yang sama. State akan hilang. Gunakan state internal composable dengan <code>remember</code> untuk kasus seperti itu.</span>
+      </div>
+    </li>
+    <li>
+      <div class="gym-lessons-num">4</div>
+      <div>
+        <strong>Room dengan Flow adalah kombinasi yang sangat powerful</strong>
+        <span>Update database langsung tercermin di UI tanpa polling manual. Cukup kembalikan <code>Flow</code> dari DAO dan panggil <code>collectAsState()</code> di composable — selesai.</span>
+      </div>
+    </li>
+    <li>
+      <div class="gym-lessons-num">5</div>
+      <div>
+        <strong><code>Result&lt;T&gt;</code> lebih ekspresif dari try-catch di layer UI</strong>
+        <span>Dengan <code>.onSuccess {}</code> dan <code>.onFailure {}</code> di ViewModel, alur logika sukses dan gagal menjadi lebih mudah dibaca dan tidak mencemari UI dengan exception handling.</span>
+      </div>
+    </li>
+  </ul>
+
+  <!-- ══ PENUTUP ════════════════════════════════════════════════════ -->
+  <div class="gym-cta">
+    <p style="font-size:18px;font-weight:700;color:#ffffff;margin-bottom:12px;">Siap Mencoba Sendiri?</p>
+    <p>
+      Membangun aplikasi gym tracker ini dari awal adalah pengalaman yang solid untuk memahami bagaimana komponen Android modern bekerja bersama. Room menangani persistensi, ViewModel dan StateFlow mengelola state, Navigation Compose mengatur alur layar, dan Jetpack Compose merender UI secara efisien. Semua bagian ini terkoneksi dengan bersih tanpa ketergantungan silang yang berantakan.
+    </p>
+    <p style="margin-top:14px;">
+      Jika kamu sedang belajar Android development dan ingin latihan yang lebih dari sekadar todo-list, coba bangun aplikasi tracking semacam ini. Tantangan teknis yang muncul — manajemen relasi database, sinkronisasi state antar layar, lifecycle composable — akan mengajarkanmu lebih banyak dari tutorial mana pun. <strong>Kalau ada pertanyaan, tulis di kolom komentar.</strong>
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

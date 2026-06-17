@@ -1,0 +1,389 @@
+<p>&nbsp;</p>
+
+<h1 style="text-align: center;">Membangun Aplikasi Gym Tracker Android dengan Kotlin, Jetpack Compose, dan Room Database</h1>
+
+<div style="background-color: #f8f9fa; border-radius: 10px; border: 1px solid #e2e8f0; margin: 20px auto; max-width: 480px; padding: 16px 24px; text-align: center;">
+  <p style="margin: 0;"><b>Nama:</b> Mathias Adya Diwangkara Suganda<br /><b>NRP:</b> 5025231015<br /><b>Kelas:</b> Pemrograman Perangkat Bergerak B</p>
+</div>
+
+<hr />
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Tujuan Aplikasi</h2>
+
+<p>Proyek ini merupakan <i>final project</i> mata kuliah Pemrograman Perangkat Bergerak yang bertujuan membangun aplikasi pencatat latihan gym (<i>gym tracker</i>) berbasis Android secara penuh menggunakan teknologi modern dari ekosistem Jetpack Google. Aplikasi dibuat agar pengguna bisa membuat template rencana latihan, menjalankan sesi workout secara langsung sambil mencatat set per set, serta melihat riwayat dan statistik volume latihan mingguan — semuanya tersimpan lokal di perangkat tanpa memerlukan koneksi internet.</p>
+
+<p>Ada tiga kelompok fitur utama yang diimplementasikan:</p>
+
+<ul>
+  <li><b>Autentikasi</b> — Register dan login dengan password yang di-hash menggunakan SHA-256. Sesi login disimpan di SharedPreferences agar pengguna tidak perlu login ulang tiap membuka aplikasi.</li>
+  <li><b>Manajemen Workout Plan</b> — Pengguna dapat membuat dan mengedit template latihan yang berisi daftar exercise dengan konfigurasi sets, reps, dan berat. Setiap exercise dilengkapi gambar ilustrasi.</li>
+  <li><b>Sesi Workout dan Riwayat</b> — Pengguna menjalankan plan, mencatat set selesai secara real-time, lalu mengakhiri sesi. Hasilnya tersimpan sebagai log yang bisa dilihat di tab History beserta statistik volume.</li>
+</ul>
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Teknologi yang Digunakan</h2>
+
+<ul>
+  <li><b>Kotlin</b> — Bahasa utama. Fitur seperti <i>data class</i>, <i>extension function</i>, <code>Result&lt;T&gt;</code>, dan Coroutines membuat kode lebih ringkas dibanding Java.</li>
+  <li><b>Jetpack Compose + Material 3</b> — UI dibangun 100% deklaratif. Tidak ada file XML layout sama sekali.</li>
+  <li><b>Room Database</b> — ORM resmi Android untuk SQLite. Query SQL ditulis dalam anotasi Kotlin dan divalidasi saat <i>compile time</i>.</li>
+  <li><b>Navigation Compose</b> — Manajemen navigasi antar layar menggunakan <code>NavHost</code> dan route berbasis string.</li>
+  <li><b>ViewModel + StateFlow</b> — State management reaktif mengikuti pola MVVM.</li>
+  <li><b>KSP (Kotlin Symbol Processing)</b> — <i>Annotation processor</i> untuk Room, menggantikan kapt yang lebih lambat.</li>
+</ul>
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Arsitektur: MVVM</h2>
+
+<p>Proyek mengikuti arsitektur <b>MVVM (Model-View-ViewModel)</b> dengan pemisahan tiga lapisan yang jelas:</p>
+
+<ul>
+  <li><b>Data Layer</b> — Entity, DAO, GymDatabase, GymRepository, dan ExerciseCatalog.</li>
+  <li><b>ViewModel Layer</b> — <code>GymViewModel</code> sebagai satu-satunya ViewModel yang menghubungkan UI dengan repository.</li>
+  <li><b>UI Layer</b> — Seluruh composable di <code>Screens.kt</code> dan routing di <code>AppNavigation.kt</code>.</li>
+</ul>
+
+<p>Keputusan menggunakan <b>satu ViewModel tunggal</b> untuk seluruh aplikasi (bukan per-screen ViewModel) diambil agar state sesi workout tetap hidup saat navigasi berlangsung, tanpa perlu melewatkan data antar route.</p>
+
+<p>Berikut struktur file proyek secara keseluruhan:</p>
+
+<div style="background-color: #1e1f22; border-radius: 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;">app/src/main/java/com/example/gymapp/
+├── MainActivity.kt
+├── data/
+│   ├── ExerciseCatalog.kt
+│   ├── dao/GymDao.kt
+│   ├── database/GymDatabase.kt
+│   ├── entity/
+│   │   ├── UserEntity.kt
+│   │   ├── ExerciseEntity.kt
+│   │   ├── WorkoutPlanEntity.kt
+│   │   ├── WorkoutPlanExerciseEntity.kt
+│   │   ├── WorkoutLogEntity.kt
+│   │   └── WorkoutLogExerciseEntity.kt
+│   ├── model/Models.kt
+│   └── repository/GymRepository.kt
+├── navigation/AppNavigation.kt
+└── ui/
+    ├── screen/Screens.kt
+    ├── theme/
+    └── viewmodel/GymViewModel.kt</pre>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Langkah-langkah Implementasi</h2>
+
+<!-- ─── Entity ─────────────────────────────────── -->
+<h3>1. Mendefinisikan Entity (Skema Database)</h3>
+
+<p>Database bernama <code>gym_app.db</code> terdiri dari <b>6 tabel</b>. Setiap tabel direpresentasikan oleh sebuah <i>data class</i> dengan anotasi Room. Contoh tabel utama <code>users</code>:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">UserEntity.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#b3ae60;">@Entity</span>(
+    tableName = <span style="color:#6aab73;">"users"</span>,
+    indices = [
+        <span style="color:#b3ae60;">Index</span>(value = [<span style="color:#6aab73;">"email"</span>],    unique = <span style="color:#cf8e6d;">true</span>),
+        <span style="color:#b3ae60;">Index</span>(value = [<span style="color:#6aab73;">"username"</span>], unique = <span style="color:#cf8e6d;">true</span>)
+    ]
+)
+<span style="color:#cf8e6d;">data class </span>UserEntity(
+    <span style="color:#b3ae60;">@PrimaryKey</span> <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">id</span>: String,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">email</span>: String,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">username</span>: String,
+    <span style="color:#b3ae60;">@ColumnInfo</span>(name = <span style="color:#6aab73;">"date_of_birth"</span>) <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">dateOfBirth</span>: String? = <span style="color:#cf8e6d;">null</span>,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">passwordHash</span>: String,
+    <span style="color:#b3ae60;">@ColumnInfo</span>(name = <span style="color:#6aab73;">"created_at"</span>) <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">createdAt</span>: Long,
+    <span style="color:#b3ae60;">@ColumnInfo</span>(name = <span style="color:#6aab73;">"updated_at"</span>) <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">updatedAt</span>: Long
+)</pre>
+</div>
+
+<p>Tabel junction <code>workout_plans_exercises</code> menggunakan <i>composite primary key</i> agar satu exercise hanya bisa muncul sekali dalam satu plan:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">WorkoutPlanExerciseEntity.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#b3ae60;">@Entity</span>(
+    tableName = <span style="color:#6aab73;">"workout_plans_exercises"</span>,
+    primaryKeys = [<span style="color:#6aab73;">"workout_plans_id"</span>, <span style="color:#6aab73;">"exercises_id"</span>],
+    foreignKeys = [
+        <span style="color:#b3ae60;">ForeignKey</span>(
+            entity      = WorkoutPlanEntity::<span style="color:#cf8e6d;">class</span>,
+            parentColumns = [<span style="color:#6aab73;">"id"</span>],
+            childColumns  = [<span style="color:#6aab73;">"workout_plans_id"</span>],
+            onDelete    = ForeignKey.<span style="color:#c77dbb;">CASCADE</span>
+        ),
+        <span style="color:#b3ae60;">ForeignKey</span>(
+            entity      = ExerciseEntity::<span style="color:#cf8e6d;">class</span>,
+            parentColumns = [<span style="color:#6aab73;">"id"</span>],
+            childColumns  = [<span style="color:#6aab73;">"exercises_id"</span>],
+            onDelete    = ForeignKey.<span style="color:#c77dbb;">RESTRICT</span>
+        )
+    ]
+)
+<span style="color:#cf8e6d;">data class </span>WorkoutPlanExerciseEntity(
+    <span style="color:#b3ae60;">@ColumnInfo</span>(name = <span style="color:#6aab73;">"workout_plans_id"</span>) <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">workoutPlansId</span>: String,
+    <span style="color:#b3ae60;">@ColumnInfo</span>(name = <span style="color:#6aab73;">"exercises_id"</span>)   <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">exercisesId</span>:   String,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">type</span>: String, <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">sets</span>: Int, <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">reps</span>: Int, <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">weights</span>: Int
+)</pre>
+</div>
+
+<!-- ─── Database ────────────────────────────────── -->
+<h3>2. Membuat GymDatabase (Singleton Room)</h3>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">GymDatabase.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#b3ae60;">@Database</span>(
+    entities = [UserEntity::<span style="color:#cf8e6d;">class</span>, ExerciseEntity::<span style="color:#cf8e6d;">class</span>,
+                WorkoutPlanEntity::<span style="color:#cf8e6d;">class</span>, WorkoutPlanExerciseEntity::<span style="color:#cf8e6d;">class</span>,
+                WorkoutLogEntity::<span style="color:#cf8e6d;">class</span>, WorkoutLogExerciseEntity::<span style="color:#cf8e6d;">class</span>],
+    version = <span style="color:#2aacb8;">1</span>, exportSchema = <span style="color:#cf8e6d;">false</span>
+)
+<span style="color:#cf8e6d;">abstract class </span>GymDatabase : RoomDatabase() {
+    <span style="color:#cf8e6d;">abstract fun </span><span style="color:#56a8f5;">gymDao</span>(): GymDao
+
+    <span style="color:#cf8e6d;">companion object </span>{
+        <span style="color:#b3ae60;">@Volatile</span> <span style="color:#cf8e6d;">private var </span><span style="color:#c77dbb;">INSTANCE</span>: GymDatabase? = <span style="color:#cf8e6d;">null</span>
+
+        <span style="color:#cf8e6d;">fun </span><span style="color:#56a8f5;">get</span>(context: Context): GymDatabase =
+            <span style="color:#c77dbb;">INSTANCE</span> ?: <span style="color:#cf8e6d;">synchronized</span>(<span style="color:#cf8e6d;">this</span>) {
+                <span style="color:#c77dbb;">INSTANCE</span> ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    GymDatabase::<span style="color:#cf8e6d;">class</span>.<span style="color:#c77dbb; font-style:italic;">java</span>, <span style="color:#6aab73;">"gym_app.db"</span>
+                ).build().also { <span style="color:#c77dbb;">INSTANCE</span> = it }
+            }
+    }
+}</pre>
+</div>
+
+<!-- ─── DAO ─────────────────────────────────────── -->
+<h3>3. Menulis Query dengan GymDao</h3>
+
+<p>Semua interaksi database melalui <code>GymDao</code> — sebuah interface yang diimplementasikan otomatis oleh Room. Query paling menarik adalah perhitungan statistik volume latihan mingguan (sets × reps × berat), dikembalikan sebagai <code>Flow</code> agar UI otomatis terupdate:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">GymDao.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#b3ae60;">@Query</span>(<span style="color:#6aab73;">"""
+    SELECT strftime('%Y-W%W', datetime(wl.complete_at / 1000, 'unixepoch')) AS week,
+           wl.name     AS workout,
+           e.name      AS exercise,
+           SUM(wle.sets_completed * wle.reps * wle.weights)                 AS volume
+    FROM workout_logs wl
+    INNER JOIN workout_logs_exercises wle ON wle.workout_logs_id = wl.id
+    INNER JOIN exercises e               ON e.id = wle.exercises_id
+    WHERE wl.users_id = :userId
+    GROUP BY week, workout, exercise
+    ORDER BY week DESC, workout, exercise
+"""</span>)
+<span style="color:#cf8e6d;">fun </span><span style="color:#56a8f5;">observeVolumeStats</span>(userId: String): Flow&lt;List&lt;VolumeStat&gt;&gt;
+
+<span style="color:#7a7e85;">// Mengganti semua exercise dalam plan secara atomik</span>
+<span style="color:#b3ae60;">@Transaction</span>
+<span style="color:#cf8e6d;">suspend fun </span><span style="color:#56a8f5;">replacePlanExercises</span>(planId: String, exercises: List&lt;WorkoutPlanExerciseEntity&gt;) {
+    <span style="color:#56a8f5;">deletePlanExercises</span>(planId)
+    <span style="color:#56a8f5;">insertPlanExercises</span>(exercises)
+}</pre>
+</div>
+
+<!-- ─── Repository ──────────────────────────────── -->
+<h3>4. GymRepository: Validasi dan Logika Bisnis</h3>
+
+<p>Repository menjadi lapisan tengah antara DAO dan ViewModel. Di sinilah validasi input dan logika bisnis dikerjakan. Pola <code>Result&lt;T&gt;</code> digunakan agar kegagalan operasi diteruskan ke UI tanpa melempar exception secara langsung:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">GymRepository.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#cf8e6d;">suspend fun </span><span style="color:#56a8f5;">register</span>(
+    email: String, username: String,
+    password: String, dateOfBirth: String?
+): Result&lt;UserEntity&gt; {
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">cleanEmail</span>    = email.trim()
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">cleanUsername</span> = username.trim()
+
+    <span style="color:#cf8e6d;">if </span>(<span style="color:#c77dbb;">cleanEmail</span>.isBlank() || <span style="color:#c77dbb;">cleanUsername</span>.isBlank() || password.isBlank())
+        <span style="color:#cf8e6d;">return </span>Result.failure(IllegalArgumentException(<span style="color:#6aab73;">"Email, username, and password are required."</span>))
+
+    <span style="color:#cf8e6d;">if </span>(dao.<span style="color:#56a8f5;">findDuplicateUser</span>(<span style="color:#c77dbb;">cleanEmail</span>, <span style="color:#c77dbb;">cleanUsername</span>) != <span style="color:#cf8e6d;">null</span>)
+        <span style="color:#cf8e6d;">return </span>Result.failure(IllegalArgumentException(<span style="color:#6aab73;">"Email or username already exists."</span>))
+
+    <span style="color:#cf8e6d;">val </span>now  = System.currentTimeMillis()
+    <span style="color:#cf8e6d;">val </span>user = UserEntity(
+        id           = UUID.randomUUID().toString(),
+        email        = <span style="color:#c77dbb;">cleanEmail</span>,
+        username     = <span style="color:#c77dbb;">cleanUsername</span>,
+        passwordHash = password.<span style="color:#56a8f5;">sha256</span>(),  <span style="color:#7a7e85;">// tidak pernah simpan plaintext</span>
+        createdAt    = now, updatedAt = now
+    )
+    dao.<span style="color:#56a8f5;">insertUser</span>(user)
+    <span style="color:#56a8f5;">setActiveUser</span>(user.id)
+    <span style="color:#cf8e6d;">return </span>Result.success(user)
+}
+
+<span style="color:#cf8e6d;">private fun </span>String.<span style="color:#56a8f5;">sha256</span>(): String {
+    <span style="color:#cf8e6d;">val </span>bytes = MessageDigest.getInstance(<span style="color:#6aab73;">"SHA-256"</span>).digest(toByteArray())
+    <span style="color:#cf8e6d;">return </span>bytes.joinToString(<span style="color:#6aab73;">""</span>) { <span style="color:#6aab73;">"%02x"</span>.format(it) }
+}</pre>
+</div>
+
+<!-- ─── ViewModel ───────────────────────────────── -->
+<h3>5. GymViewModel: State Reaktif dengan StateFlow</h3>
+
+<p>ViewModel mengekspos semua state UI lewat <code>StateFlow</code>. Mekanisme <code>reloadKey + flatMapLatest</code> digunakan untuk memaksa refresh data setelah operasi <i>write</i> berhasil — sehingga UI selalu menampilkan data terbaru secara otomatis:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">GymViewModel.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#cf8e6d;">private val </span><span style="color:#c77dbb;">reloadKey</span> = MutableStateFlow(<span style="color:#2aacb8;">0</span>)
+
+<span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">plans</span>: StateFlow&lt;List&lt;WorkoutPlanEntity&gt;&gt; = <span style="color:#c77dbb;">reloadKey</span>.<span style="color:#56a8f5;">flatMapLatest</span> {
+    repository.<span style="color:#56a8f5;">observePlans</span>()
+}.<span style="color:#56a8f5;">stateIn</span>(viewModelScope, SharingStarted.WhileSubscribed(<span style="color:#2aacb8;">5_000</span>), emptyList())
+
+<span style="color:#cf8e6d;">fun </span><span style="color:#56a8f5;">savePlan</span>(onSuccess: () -&gt; Unit) {
+    viewModelScope.<span style="color:#56a8f5;">launch</span> {
+        repository.<span style="color:#56a8f5;">savePlan</span>(...)
+            .onSuccess {
+                <span style="color:#c77dbb;">reloadKey</span>.value += <span style="color:#2aacb8;">1</span>  <span style="color:#7a7e85;">// trigger refresh otomatis ke semua Flow</span>
+                onSuccess()
+            }
+            .onFailure { editorState.value = editorState.value.copy(message = it.message) }
+    }
+}
+
+<span style="color:#7a7e85;">// State sesi workout aktif</span>
+<span style="color:#cf8e6d;">data class </span>WorkoutSessionState(
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">plan</span>          : WorkoutPlanWithExercises? = <span style="color:#cf8e6d;">null</span>,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">startedAt</span>     : Long                      = <span style="color:#2aacb8;">0L</span>,
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">completedSets</span> : Map&lt;String, Int&gt;           = emptyMap()
+) {
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">allComplete</span>: Boolean
+        <span style="color:#cf8e6d;">get</span>() = <span style="color:#c77dbb;">plan</span>?.exercises?.all {
+            (<span style="color:#c77dbb;">completedSets</span>[it.exerciseId] ?: <span style="color:#2aacb8;">0</span>) &gt;= it.sets
+        } == <span style="color:#cf8e6d;">true</span>
+}</pre>
+</div>
+
+<!-- ─── Navigation ──────────────────────────────── -->
+<h3>6. Navigasi dengan Navigation Compose</h3>
+
+<p>Seluruh routing dikelola di <code>AppNavigation.kt</code> menggunakan <code>NavHost</code>. Layar workout menggunakan satu route tunggal — pengalaman awal menggunakan dua route terpisah untuk dua "halaman" menyebabkan state sesi workout hilang setiap berpindah, karena Navigation Compose membuang dan membuat ulang composable saat route berganti.</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">AppNavigation.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;">NavHost(navController, startDestination = start) {
+
+    <span style="color:#56a8f5;">composable</span>(<span style="color:#6aab73;">"login"</span>)    { <span style="color:#56a8f5;">LoginScreen</span>(viewModel, onLogin = { ... }, onRegister = { ... }) }
+    <span style="color:#56a8f5;">composable</span>(<span style="color:#6aab73;">"register"</span>) { <span style="color:#56a8f5;">RegisterScreen</span>(viewModel, onRegister = { ... }, onBack = { ... }) }
+    <span style="color:#56a8f5;">composable</span>(<span style="color:#6aab73;">"main"</span>)     { <span style="color:#56a8f5;">MainScaffold</span>(viewModel, ...) }
+    <span style="color:#56a8f5;">composable</span>(<span style="color:#6aab73;">"plan/new"</span>) { <span style="color:#56a8f5;">PlanEditorScreen</span>(viewModel, ...) }
+
+    <span style="color:#56a8f5;">composable</span>(
+        route     = <span style="color:#6aab73;">"plan/{planId}"</span>,
+        arguments = listOf(<span style="color:#56a8f5;">navArgument</span>(<span style="color:#6aab73;">"planId"</span>) { type = NavType.StringType })
+    ) { entry -&gt;
+        <span style="color:#cf8e6d;">val </span>planId = entry.arguments?.getString(<span style="color:#6aab73;">"planId"</span>).orEmpty()
+        <span style="color:#56a8f5;">LaunchedEffect</span>(planId) { viewModel.<span style="color:#56a8f5;">loadPlan</span>(planId) }
+        <span style="color:#56a8f5;">PlanEditorScreen</span>(viewModel, ...)
+    }
+
+    <span style="color:#56a8f5;">composable</span>(
+        route     = <span style="color:#6aab73;">"workout/{planId}"</span>,
+        arguments = listOf(<span style="color:#56a8f5;">navArgument</span>(<span style="color:#6aab73;">"planId"</span>) { type = NavType.StringType })
+    ) { entry -&gt;
+        <span style="color:#cf8e6d;">val </span>planId = entry.arguments?.getString(<span style="color:#6aab73;">"planId"</span>).orEmpty()
+        <span style="color:#56a8f5;">LaunchedEffect</span>(planId) { viewModel.<span style="color:#56a8f5;">startWorkout</span>(planId) }
+        <span style="color:#7a7e85;">// Satu route — pergantian tampilan dikontrol via state internal composable</span>
+        <span style="color:#56a8f5;">WorkoutScreen</span>(viewModel, onFinished = {
+            navController.<span style="color:#56a8f5;">navigate</span>(<span style="color:#6aab73;">"main"</span>) { <span style="color:#56a8f5;">popUpTo</span>(<span style="color:#6aab73;">"main"</span>) { inclusive = <span style="color:#cf8e6d;">true</span> } }
+        })
+    }
+}</pre>
+</div>
+
+<!-- ─── Screens ──────────────────────────────────── -->
+<h3>7. Tampilan UI dengan Jetpack Compose</h3>
+
+<p>Seluruh layar dibangun di <code>Screens.kt</code> tanpa satu baris XML pun. Tab Home/History/Profile diimplementasikan menggunakan <code>enum class MainTab</code> dengan <code>remember { mutableStateOf() }</code> — bukan sebagai route terpisah. Di layar workout, setiap item exercise memiliki tiga kondisi warna: putih (default), abu-abu (aktif dipilih), dan hijau (semua set selesai). Gambar <i>hero</i> di atas layar mengikuti exercise yang sedang aktif:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">Screens.kt — WorkoutScreen</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#7a7e85;">// Default ke exercise pertama agar hero image tidak kosong saat pertama buka</span>
+<span style="color:#cf8e6d;">var </span><span style="color:#c77dbb;">activeId</span> <span style="color:#cf8e6d;">by </span><span style="color:#56a8f5;">remember</span>(exercises) {
+    <span style="color:#56a8f5;">mutableStateOf</span>(exercises.<span style="color:#56a8f5;">firstOrNull</span>()?.exerciseId)
+}
+
+<span style="color:#7a7e85;">// Gambar hero selalu mengikuti exercise yang aktif dipilih</span>
+<span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">heroImage</span> = exercises.<span style="color:#56a8f5;">firstOrNull</span> { it.exerciseId == <span style="color:#c77dbb;">activeId</span> }?.imageRes
+    ?: exercises.<span style="color:#56a8f5;">firstOrNull</span>()?.imageRes
+
+<span style="color:#7a7e85;">// Warna latar setiap item exercise</span>
+<span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">isActive</span>   = ex.exerciseId == <span style="color:#c77dbb;">activeId</span>
+<span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">isComplete</span> = (state.completedSets[ex.exerciseId] ?: <span style="color:#2aacb8;">0</span>) &gt;= ex.sets
+<span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">bg</span> = <span style="color:#cf8e6d;">when </span>{
+    <span style="color:#c77dbb;">isComplete</span> -&gt; GymGreen           <span style="color:#7a7e85;">// #BEF264 — semua set selesai</span>
+    <span style="color:#c77dbb;">isActive</span>   -&gt; Color(<span style="color:#2aacb8;">0xFFE0E0E0</span>)  <span style="color:#7a7e85;">// abu-abu — sedang dipilih</span>
+    <span style="color:#cf8e6d;">else       </span>-&gt; Color.White           <span style="color:#7a7e85;">// putih — default</span>
+}
+
+Card(modifier = Modifier.<span style="color:#56a8f5;">clickable</span> { <span style="color:#c77dbb;">activeId</span> = ex.exerciseId }, ...) { ... }</pre>
+</div>
+
+<!-- ─── Katalog ─────────────────────────────────── -->
+<h3>8. ExerciseCatalog: Data Statis yang Otomatis Di-seed</h3>
+
+<p>Dua puluh delapan exercise dikelompokkan ke dalam 6 kategori gerakan dalam objek singleton <code>ExerciseCatalog</code>. Saat aplikasi pertama dijalankan, semua data ini langsung disimpan ke tabel <code>exercises</code> menggunakan <code>OnConflictStrategy.IGNORE</code> sehingga aman dipanggil berulang kali:</p>
+
+<h3 style="color: #4b5563; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10.5pt; font-weight: 600; margin-bottom: 4px;">ExerciseCatalog.kt</h3>
+<div style="background-color: #1e1f22; border-radius: 0 8px 8px 8px; color: #bcbec4; margin-bottom: 20px; overflow-x: auto; padding: 16px 20px;">
+<pre style="font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 9.5pt; line-height: 1.65; margin: 0;"><span style="color:#cf8e6d;">object </span>ExerciseCatalog {
+    <span style="color:#cf8e6d;">val </span><span style="color:#c77dbb;">byType</span>: Map&lt;String, List&lt;String&gt;&gt; = mapOf(
+        <span style="color:#6aab73;">"Squat"</span>    <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Bodyweight Squat"</span>, <span style="color:#6aab73;">"Goblet Squat"</span>, <span style="color:#6aab73;">"Back Squat"</span>, <span style="color:#6aab73;">"Front Squat"</span>, <span style="color:#6aab73;">"Box Squat"</span>),
+        <span style="color:#6aab73;">"Hinge"</span>    <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Deadlift"</span>, <span style="color:#6aab73;">"Romanian Deadlift"</span>, <span style="color:#6aab73;">"Kettlebell Swing"</span>, <span style="color:#6aab73;">"Good Morning"</span>, <span style="color:#6aab73;">"Hip Thrust"</span>),
+        <span style="color:#6aab73;">"Lunge"</span>    <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Walking Lunge"</span>, <span style="color:#6aab73;">"Reverse Lunge"</span>, <span style="color:#6aab73;">"Bulgarian Split Squat"</span>, <span style="color:#6aab73;">"Lateral Lunge"</span>),
+        <span style="color:#6aab73;">"Push"</span>     <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Push-Up"</span>, <span style="color:#6aab73;">"Bench Press"</span>, <span style="color:#6aab73;">"Overhead Press"</span>, <span style="color:#6aab73;">"Dumbbell Shoulder Press"</span>, <span style="color:#6aab73;">"Incline Bench Press"</span>),
+        <span style="color:#6aab73;">"Pull"</span>     <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Pull-Up"</span>, <span style="color:#6aab73;">"Bent-Over Dumbbell Row"</span>, <span style="color:#6aab73;">"Lat Pulldown"</span>, <span style="color:#6aab73;">"Inverted Row"</span>),
+        <span style="color:#6aab73;">"Rotation"</span> <span style="color:#cf8e6d;">to </span>listOf(<span style="color:#6aab73;">"Russian Twist"</span>, <span style="color:#6aab73;">"Cable Woodchopper"</span>, <span style="color:#6aab73;">"Medicine Ball Rotational Throw"</span>,
+                             <span style="color:#6aab73;">"Bicycle Crunch"</span>, <span style="color:#6aab73;">"Landmine Twist"</span>)
+    )
+}</pre>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Penjelasan Logika Kode</h2>
+
+<p><b>1. Autentikasi dan Manajemen Sesi</b></p>
+<ul>
+  <li>Password tidak pernah disimpan plaintext — selalu di-hash SHA-256 via <code>java.security.MessageDigest</code> sebelum masuk database.</li>
+  <li>Sesi login disimpan di <code>SharedPreferences</code> dengan key <code>active_user_id</code>. Saat aplikasi dibuka ulang, ViewModel membaca nilai ini untuk menentukan <i>start destination</i> navigasi tanpa query database tambahan.</li>
+</ul>
+
+<p><b>2. Reactive Data dengan Flow dan StateFlow</b></p>
+<ul>
+  <li>Semua query DAO yang perlu di-observe dikembalikan sebagai <code>Flow&lt;T&gt;</code>, bukan <code>suspend fun</code>. Ini membuat UI otomatis terupdate setiap ada perubahan data di database tanpa perlu polling manual.</li>
+  <li>Mekanisme <code>reloadKey.value += 1</code> di ViewModel memaksa <code>flatMapLatest</code> berlangganan ulang ke Flow setelah operasi write berhasil, sehingga daftar plan atau log selalu menampilkan data terbaru.</li>
+</ul>
+
+<p><b>3. Lifecycle Navigation Compose</b></p>
+<ul>
+  <li>Navigation Compose membuang dan membuat ulang composable setiap kali route berganti. Akibatnya, state yang disimpan dengan <code>remember</code> di dalam composable akan hilang. Untuk kondisi "dalam-layar" seperti mode tampilan workout, solusinya adalah menggunakan satu route tunggal dan state internal composable — bukan dua route berbeda.</li>
+</ul>
+
+<p><b>4. Local Draft State di Dialog</b></p>
+<ul>
+  <li><code>AlertDialog</code> di Compose tidak selalu merekomposisi kontennya saat state eksternal berubah. Solusinya: simpan perubahan dalam <code>var current by remember { mutableStateOf(row) }</code> di dalam dialog. Preview gambar membaca dari <code>current</code> (bukan dari ViewModel), dan baru commit ke ViewModel saat tombol "Done" ditekan.</li>
+</ul>
+
+<p><b>5. Seeding Data Statis yang Idempoten</b></p>
+<ul>
+  <li><code>ExerciseCatalog.seedCatalog()</code> dipanggil dari blok <code>init</code> ViewModel setiap aplikasi dibuka. Menggunakan <code>OnConflictStrategy.IGNORE</code> agar operasi insert aman dipanggil berulang kali tanpa memunculkan error atau data duplikat.</li>
+</ul>
+
+<p><b>6. Constraint Database di Dua Lapisan</b></p>
+<ul>
+  <li>Aturan "satu exercise hanya boleh muncul sekali per plan" dijaga di dua tempat: unique composite primary key di level database, dan <code>require(exercises.distinctBy { it.exercisesId }.size == exercises.size)</code> di level repository. Ini memastikan konsistensi data bahkan jika ada bug di layer UI.</li>
+</ul>
+
+<!-- ══════════════════════════════════════════════════ -->
+<h2 style="border-left: 5px solid #bef264; padding-left: 12px;">Hasil</h2>
+
+<p>Berikut adalah tampilan aplikasi Gym Tracker yang berhasil dibangun:</p>
+
+<div class="separator" style="clear: both; text-align: center;"><br /></div>
